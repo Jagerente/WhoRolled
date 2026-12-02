@@ -28,12 +28,14 @@ local RESIZE_TIME = 0.18
 local REFRESH_DELAY = 0.15
 local CLICK_SLOP = 4
 local ROW_HEIGHT = Rows.HEIGHT.drop
+local COLLAPSE_GLYPH, EXPAND_GLYPH = "–", "+"
 
 local window
 local rows = {}
 local shown = {}
 local hovered = false
 local press = {}
+local restoreCollapse = false
 
 local function SavePosition()
     local position = ns.db.windowPosition
@@ -49,6 +51,7 @@ end
 
 local function ApplyChrome(_, value)
     window.close:SetAlpha(value)
+    window.collapse:SetAlpha(value)
     window.mineHead:SetAlpha(1 - value)
     window.grip:SetAlpha(ns.db.windowLocked and 0 or value)
 end
@@ -123,6 +126,7 @@ local function CreateRow(index)
 end
 
 local function TargetHeight()
+    if ns.db.windowCollapsed then return HEADER_HEIGHT end
     local body = #shown > 0 and #shown * ROW_HEIGHT or EMPTY_HEIGHT
     return HEADER_HEIGHT + body + BOTTOM_PAD
 end
@@ -131,36 +135,67 @@ local function ApplyHeight(_, value)
     window:SetHeight(value)
 end
 
+local function HideCollapsedBody()
+    if not ns.db.windowCollapsed then return end
+    for _, row in ipairs(rows) do row:Hide() end
+    window.empty:Hide()
+end
+
+local function Resize(animate)
+    if animate then
+        UI.Tween(window.sizer, TargetHeight(), RESIZE_TIME, ApplyHeight, HideCollapsedBody)
+    else
+        UI.SnapTween(window.sizer, TargetHeight(), ApplyHeight)
+        HideCollapsedBody()
+    end
+end
+
 local function Paint(animate)
     local records = Rolls.Records()
     wipe(shown)
     for i = #records, math.max(1, #records - ns.db.windowRows + 1), -1 do shown[#shown + 1] = records[i] end
+    local expanded = not ns.db.windowCollapsed
     local width = RowWidth()
     local anyMine = false
     for index, record in ipairs(shown) do
         local row = rows[index] or CreateRow(index)
         row:SetWidth(width)
-        row:Show()
+        if expanded then row:Show() end
         row:Paint(record)
         anyMine = anyMine or Text.RowPick(record) ~= nil
     end
     for index = #shown + 1, #rows do rows[index]:Hide() end
-    window.empty:SetShown(#shown == 0)
-    window.mineHead:SetShown(anyMine)
+    if expanded then window.empty:SetShown(#shown == 0) end
+    window.mineHead:SetShown(expanded and anyMine)
     window.title:SetText(Rolls.IsSample() and L.RECENT_TITLE_PREVIEW or L.RECENT_TITLE)
-    if animate then
-        UI.Tween(window.sizer, TargetHeight(), RESIZE_TIME, ApplyHeight)
-    else
-        UI.SnapTween(window.sizer, TargetHeight(), ApplyHeight)
-    end
+    Resize(animate)
+end
+
+local function ApplyCollapse()
+    local collapsed = ns.db.windowCollapsed
+    window.collapse.text:SetText(collapsed and EXPAND_GLYPH or COLLAPSE_GLYPH)
+    window.grip:SetShown(not ns.db.windowLocked and not collapsed)
 end
 
 local function ApplySettings()
     ApplyPosition()
     window:SetWidth(ns.db.windowWidth)
     window.background:SetAlpha(ns.db.windowOpacity / 100)
-    window.grip:SetShown(not ns.db.windowLocked)
+    ApplyCollapse()
     ApplyChrome(window.chrome, window.chrome.tweenValue or 0)
+end
+
+local function SetCollapsed(collapsed)
+    if ns.db.windowCollapsed == collapsed then return end
+    ns.db.windowCollapsed = collapsed
+    if not window then return end
+    ApplyCollapse()
+    Paint(window:IsShown())
+end
+
+local function ChooseCollapsed(collapsed)
+    restoreCollapse = false
+    SetCollapsed(collapsed)
 end
 
 local function SaveWidth()
@@ -206,6 +241,11 @@ local function CreateHeader()
     window.close = W.GlyphButton(header, CLOSE_SIZE, "×", nil, function() Recent.Hide() end)
     window.close:SetPoint("RIGHT", -4, 0)
     WatchHover(window.close)
+    window.collapse = W.GlyphButton(header, CLOSE_SIZE, COLLAPSE_GLYPH, nil, function()
+        ChooseCollapsed(not ns.db.windowCollapsed)
+    end)
+    window.collapse:SetPoint("RIGHT", window.close, "LEFT")
+    WatchHover(window.collapse)
     window.mineHead = UI.Text(header, T.caption, C.muted)
     window.mineHead:SetPoint("BOTTOMRIGHT", -PAD, 2)
     W.Bind(window.mineHead, "ROW_YOU")
@@ -226,6 +266,7 @@ local function CreateWindow()
     window:SetMovable(true)
     window:SetResizable(true)
     window:SetClampedToScreen(true)
+    window:SetClipsChildren(true)
     if window.SetResizeBounds then window:SetResizeBounds(MIN_WIDTH, 1, MAX_WIDTH, MAX_HEIGHT) end
     window:Hide()
     window.background = UI.Fill(window, { C.window[1], C.window[2], C.window[3], 1 })
@@ -320,7 +361,9 @@ ns.Listen("GROUP_CHANGED", function()
 end)
 
 ns.Listen("DROP_ADDED", function(record)
-    if ns.db.windowMode ~= "manual" and not record.sample then Recent.Show() end
+    if ns.db.windowMode == "manual" or record.sample then return end
+    ChooseCollapsed(false)
+    Recent.Show()
 end)
 
 ns.Listen("DROPS_CHANGED", Refresh)
@@ -328,18 +371,28 @@ ns.Listen("RECORDS_RESET", RefreshNow)
 
 local openedForPreview = false
 
-ns.Listen("TEST_MODE_CHANGED", function(active)
-    if active then
-        openedForPreview = not Recent.IsShown()
-        Recent.Show()
-    elseif openedForPreview then
+local function StartPreview()
+    openedForPreview = not Recent.IsShown()
+    restoreCollapse = ns.db.windowCollapsed
+    SetCollapsed(false)
+    Recent.Show()
+end
+
+local function EndPreview()
+    if restoreCollapse then SetCollapsed(true) end
+    restoreCollapse = false
+    if openedForPreview then
         openedForPreview = false
         if not ShouldAutoShow() then Recent.Hide() end
     end
+end
+
+ns.Listen("TEST_MODE_CHANGED", function(active)
+    if active then StartPreview() else EndPreview() end
 end)
 
 ns.Listen("ROLL_TICK", function()
-    if not window or not window:IsShown() then return end
+    if not window or not window:IsShown() or ns.db.windowCollapsed then return end
     for index = 1, #shown do rows[index]:PaintTimer() end
 end)
 
@@ -347,10 +400,15 @@ local WINDOW_KEYS = { windowLocked = true, windowOpacity = true, windowWidth = t
 
 ns.Listen("SETTING_CHANGED", function(key)
     if not window then return end
+    if key == nil then restoreCollapse = false end
     if key == nil or WINDOW_KEYS[key] then ApplySettings() end
     if key == "windowMode" and ShouldAutoShow() then Recent.Show() end
     if (key == nil or key == "windowMode") and not ShouldAutoShow() and not ns.TestMode.active then Recent.Hide() end
-    if key == nil or key == "windowRows" or key == "locale" then RefreshNow() end
+    if key == "windowRows" and ns.db.windowCollapsed then
+        ChooseCollapsed(false)
+    elseif key == nil or key == "windowRows" or key == "locale" then
+        RefreshNow()
+    end
 end)
 
 ns.Listen("LOCALE_CHANGED", RefreshNow)

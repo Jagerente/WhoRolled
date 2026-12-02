@@ -24,7 +24,7 @@ While an item rolls, a gold bar runs down with the roll timer, and the line unde
 
 ![The rolls window with the latest 5 rolls: each item, its winner with their roll, and your own roll on the right](https://raw.githubusercontent.com/Jagerente/WhoRolled/main/branding/screenshots/rolls.png)
 
-Click a roll to open it in the roll history. Click the title to open or close the history, drag the title to move the window, right-click for the settings. If you close the window, it comes back with the next roll, unless you set it to show up only on command.
+Click a roll to open it in the roll history. Click the title to open or close the history, drag the title to move the window, right-click for the settings. Hover the title for two buttons: **–** collapses the window to its title (**+** opens it again), **×** closes it. A collapsed or closed window comes back in full with the next roll, unless you set it to show up only on command.
 
 ## Roll history
 

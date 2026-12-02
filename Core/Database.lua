@@ -15,6 +15,7 @@ local DEFAULTS = {
     windowOpacity = 92,
     windowPosition = { point = "TOPRIGHT", relativePoint = "RIGHT", x = -60, y = 240 },
     windowWidth = 300,
+    windowCollapsed = false,
     historyGrouping = "days",
     historyTab = "rolls",
     historyPosition = { point = "CENTER", x = 0, y = 20 },
