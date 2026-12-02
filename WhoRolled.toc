@@ -2,7 +2,7 @@
 ## Title: WhoRolled
 ## Notes: Shows who picked Need, Greed or Pass on each item, what they rolled and who won, and keeps a history of every roll.
 ## Notes-ruRU: Показывает, кто выбрал Need, Greed или Pass, сколько выбросил и кто выиграл, и хранит историю всех роллов.
-## Version: 1.0.0
+## Version: 1.1.0
 ## IconTexture: Interface\AddOns\WhoRolled\Media\Icon
 ## SavedVariables: WhoRolledDB
 ## SavedVariablesPerCharacter: WhoRolledCharDB

@@ -23,6 +23,7 @@ local PARAGRAPH_GAP = 4
 local RESET_CONFIRM_SECONDS = 3
 local WINDOW_ROWS_MIN, WINDOW_ROWS_MAX = 1, 15
 local AUTO_HIDE_MIN, AUTO_HIDE_MAX, AUTO_HIDE_STEP = 5, 60, 5
+local OPACITY_MIN, OPACITY_MAX = 0, 100
 
 local window
 local pages = {}
@@ -176,7 +177,7 @@ local function BuildWindow()
     delay:Refresh()
     AddSlider(page, "windowRows", "WINDOW_ROWS", WINDOW_ROWS_MIN, WINDOW_ROWS_MAX, nil, 10)
     AddToggle(page, "windowLocked", "LOCKED")
-    AddSlider(page, "windowOpacity", "WINDOW_OPACITY", 40, 100, FormatPercent, 4)
+    AddSlider(page, "windowOpacity", "WINDOW_OPACITY", OPACITY_MIN, OPACITY_MAX, FormatPercent, 4)
     AddButton(page, "RECENTER_WINDOW", function() ns.RecentWindow.ResetPosition() end)
 
     AddHeading(page, "SECTION_HISTORY")
