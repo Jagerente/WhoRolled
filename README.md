@@ -26,6 +26,8 @@ While an item rolls, a gold bar runs down with the roll timer, and the line unde
 
 Click a roll to open it in the roll history. Click the title to open or close the history, drag the title to move the window, right-click for the settings. Hover the title for two buttons: **–** collapses the window to its title (**+** opens it again), **×** closes it. A collapsed or closed window comes back in full with the next roll, unless you set it to show up only on command.
 
+The window can also collapse or close on its own 15 seconds (5 to 60) after the last roll ends. It waits while the mouse is over it. This is off by default.
+
 ## Roll history
 
 A large window with three columns.
@@ -56,6 +58,6 @@ Master loot, free for all and round robin have no rolls, so there is nothing to 
 
 `/wroll` opens or closes the roll history, `/wroll window` shows or hides the rolls window, `/wroll options` opens the settings, `/wroll test` plays example rolls.
 
-The **Floating text** tab turns the text on or off and sets what it shows (players' picks, the winner line), the item quality, the text size and the time on screen. **Windows** sets when the rolls window shows up (always, in a group, or only on command), how many rolls it shows, the lock and the background opacity, and clears the history. **General** has the minimap button and the language.
+The **Floating text** tab turns the text on or off and sets what it shows (players' picks, the winner line), the item quality, the text size and the time on screen. **Windows** sets when the rolls window shows up (always, in a group, or only on command), whether it collapses or closes on its own when the rolls end, how many rolls it shows, the lock and the background opacity, and clears the history. **General** has the minimap button and the language.
 
 The **Preview** switch at the top of the settings plays example rolls in a loop, so you can tune the text and the windows without a group. Nothing from the preview is saved.

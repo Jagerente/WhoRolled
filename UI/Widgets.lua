@@ -543,6 +543,8 @@ function Widgets.Stack(content, inset)
         frame.stackGap = gap or 0
         self.frames[#self.frames + 1] = frame
         frame:HookScript("OnSizeChanged", Reflow)
+        frame:HookScript("OnShow", Reflow)
+        frame:HookScript("OnHide", Reflow)
         self:Reflow()
         return frame
     end

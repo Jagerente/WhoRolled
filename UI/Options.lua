@@ -22,6 +22,7 @@ local SLIDER_GAP = 8
 local PARAGRAPH_GAP = 4
 local RESET_CONFIRM_SECONDS = 3
 local WINDOW_ROWS_MIN, WINDOW_ROWS_MAX = 1, 15
+local AUTO_HIDE_MIN, AUTO_HIDE_MAX, AUTO_HIDE_STEP = 5, 60, 5
 
 local window
 local pages = {}
@@ -138,6 +139,12 @@ local WINDOW_MODES = {
     { value = "manual", key = "WINDOW_MODE_manual" },
 }
 
+local AUTO_HIDE_ACTIONS = {
+    { value = "off", key = "AUTO_HIDE_off" },
+    { value = "collapse", key = "AUTO_HIDE_collapse" },
+    { value = "close", key = "AUTO_HIDE_close" },
+}
+
 local function BuildFloat()
     local page = NewPage("float")
     AddToggle(page, "floatEnabled", "FLOAT_ENABLED")
@@ -158,6 +165,15 @@ local function BuildWindow()
     AddHeading(page, "SECTION_WINDOW")
     AddSegmented(page, "windowMode", "WINDOW_MODE", WINDOW_MODES)
     AddParagraph(page, "WINDOW_MODE_EXPLAIN", 6)
+    AddSegmented(page, "windowAutoHide", "AUTO_HIDE", AUTO_HIDE_ACTIONS, 10)
+    local delay = AddSlider(page, "windowAutoHideDelay", "AUTO_HIDE_DELAY", AUTO_HIDE_MIN, AUTO_HIDE_MAX,
+        FormatSeconds, SLIDER_GAP, AUTO_HIDE_STEP)
+    local paintDelay = delay.Refresh
+    function delay:Refresh(animate)
+        self:SetShown(ns.db.windowAutoHide ~= "off")
+        paintDelay(self, animate)
+    end
+    delay:Refresh()
     AddSlider(page, "windowRows", "WINDOW_ROWS", WINDOW_ROWS_MIN, WINDOW_ROWS_MAX, nil, 10)
     AddToggle(page, "windowLocked", "LOCKED")
     AddSlider(page, "windowOpacity", "WINDOW_OPACITY", 40, 100, FormatPercent, 4)

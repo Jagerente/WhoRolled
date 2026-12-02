@@ -36,6 +36,8 @@ local shown = {}
 local hovered = false
 local press = {}
 local restoreCollapse = false
+local hideTimer
+local RestartAutoHide
 
 local function SavePosition()
     local position = ns.db.windowPosition
@@ -60,6 +62,7 @@ local function SetHovered(value)
     if hovered == value then return end
     hovered = value
     UI.Tween(window.chrome, value and 1 or 0, HOVER_TIME, ApplyChrome)
+    RestartAutoHide()
 end
 
 local function CheckHover()
@@ -191,11 +194,39 @@ local function SetCollapsed(collapsed)
     if not window then return end
     ApplyCollapse()
     Paint(window:IsShown())
+    RestartAutoHide()
 end
 
 local function ChooseCollapsed(collapsed)
     restoreCollapse = false
     SetCollapsed(collapsed)
+end
+
+local function StopAutoHide()
+    if not hideTimer then return end
+    hideTimer:Cancel()
+    hideTimer = nil
+end
+
+local function ShouldCountDown()
+    local action = ns.db.windowAutoHide
+    if action == "off" or not Recent.IsShown() or hovered or ns.TestMode.active or #Rolls.Live() > 0 then return false end
+    return action == "close" or not ns.db.windowCollapsed
+end
+
+local function AutoHide()
+    hideTimer = nil
+    if not ShouldCountDown() then return end
+    if ns.db.windowAutoHide == "collapse" then
+        SetCollapsed(true)
+    else
+        Recent.Hide()
+    end
+end
+
+function RestartAutoHide()
+    StopAutoHide()
+    if ShouldCountDown() then hideTimer = C_Timer.NewTimer(ns.db.windowAutoHideDelay, AutoHide) end
 end
 
 local function SaveWidth()
@@ -309,11 +340,13 @@ function Recent.Show()
     window.closing = false
     Paint(false)
     UI.FadeIn(window, FADE_TIME)
+    RestartAutoHide()
 end
 
 function Recent.Hide()
     if not Recent.IsShown() then return end
     window.closing = true
+    StopAutoHide()
     UI.FadeOut(window, FADE_TIME)
 end
 
@@ -367,6 +400,7 @@ ns.Listen("DROP_ADDED", function(record)
 end)
 
 ns.Listen("DROPS_CHANGED", Refresh)
+ns.Listen("DROPS_CHANGED", RestartAutoHide)
 ns.Listen("RECORDS_RESET", RefreshNow)
 
 local openedForPreview = false
@@ -389,6 +423,7 @@ end
 
 ns.Listen("TEST_MODE_CHANGED", function(active)
     if active then StartPreview() else EndPreview() end
+    RestartAutoHide()
 end)
 
 ns.Listen("ROLL_TICK", function()
@@ -397,6 +432,9 @@ ns.Listen("ROLL_TICK", function()
 end)
 
 local WINDOW_KEYS = { windowLocked = true, windowOpacity = true, windowWidth = true }
+local TUNING_KEYS = {
+    windowLocked = true, windowOpacity = true, windowRows = true, windowAutoHide = true, windowAutoHideDelay = true,
+}
 
 ns.Listen("SETTING_CHANGED", function(key)
     if not window then return end
@@ -409,6 +447,7 @@ ns.Listen("SETTING_CHANGED", function(key)
     elseif key == nil or key == "windowRows" or key == "locale" then
         RefreshNow()
     end
+    if key == nil or TUNING_KEYS[key] then RestartAutoHide() end
 end)
 
 ns.Listen("LOCALE_CHANGED", RefreshNow)
